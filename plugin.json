@@ -1,0 +1,14 @@
+{
+  "name": "Testing",
+  "author": "Just van Rossum",
+  "homepage": "https://github.com/justvanrossum/ssss",
+  "keywords": ["non-linear interpolation", "higher order interpolation"],
+  "made-with-ai": "no",
+  "entry-points": [
+    {
+      "type": "editor",
+      "script": "start.js",
+      "function": "start"
+    }
+  ]
+}
