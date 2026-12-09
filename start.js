@@ -26,7 +26,8 @@ export function start(editorController, pluginPath, fontraInternals) {
         return;
       }
 
-      for (const path of interpolationPaths) {
+      for (const { path, color } of interpolationPaths) {
+        context.strokeStyle = color ?? parameters.testColor;
         context.stroke(path);
       }
     },
@@ -105,6 +106,8 @@ async function update(editorController) {
     model.getDeltas(pointSources),
   );
 
+  const axisColors = {};
+
   for (const axisName of axisNames) {
     interpolationPaths.push(
       ...buildInterpolationPaths(
@@ -113,7 +116,7 @@ async function update(editorController) {
         model,
         selectedPointDeltas,
         editorController,
-      ),
+      ).map((path) => ({ path, color: axisColors[axisName] })),
     );
   }
 
