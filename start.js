@@ -42,6 +42,14 @@ export function start(editorController, pluginPath, fontraInternals) {
     ["fontLocationSourceMapped", "glyphLocation", "selectedGlyph", "selection"],
     utils.throttleCalls(() => update(editorController), 20),
   );
+
+  editorController.fontController.addChangeListener(
+    { axes: null },
+    (change, isExternalChange) => {
+      update(editorController);
+    },
+    false,
+  );
 }
 
 let interpolationPaths = [];
