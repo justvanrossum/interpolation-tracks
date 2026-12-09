@@ -179,16 +179,19 @@ function buildInterpolationPaths(
 
         for (const [axisName, poly] of Object.entries(polyLocationMapped)) {
           if (poly.length != 2) {
+            utils.assert(poly.length < 2);
             continue;
           }
 
           const [axisMinValue, extent] = poly;
           const axisMaxValue = axisMinValue + extent;
 
+          const rng = [axisMinValue, axisMaxValue].sort((a, b) => a - b);
+
           const piecewiseAxisValues = getPiecewiseAxisValues(
             axisName,
             model.supports,
-          ).filter((value) => axisMinValue <= value && value <= axisMaxValue);
+          ).filter((value) => rng[0] <= value && value <= rng[1]);
 
           for (const value of piecewiseAxisValues) {
             piecewiseAxisValueSet.add(
@@ -232,7 +235,7 @@ function buildInterpolationPaths(
               mappedMaxValue - mappedMinValue,
             ];
           }
-          sectionLocations.push(pieceLocation); // XXXX
+          sectionLocations.push(pieceLocation);
         });
       },
     );
@@ -456,7 +459,7 @@ function getSupportPolynomial(polyLocation, support) {
 }
 
 function calcScalar(v, lower, peak, upper) {
-  return v === peak
+  return v === peak || (peak === 1 && v > peak) || (peak === -1 && v < peak)
     ? 1.0
     : v <= lower || upper <= v
     ? 0
