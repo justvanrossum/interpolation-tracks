@@ -26,7 +26,7 @@ export function start(editorController, pluginPath, fontraInternals) {
         return;
       }
 
-      for (const path of nliPaths) {
+      for (const path of interpolationPaths) {
         context.stroke(path);
       }
     },
@@ -44,7 +44,7 @@ export function start(editorController, pluginPath, fontraInternals) {
   );
 }
 
-let nliPaths = [];
+let interpolationPaths = [];
 
 async function update(editorController) {
   if (!editorController.sceneModel.selectedGlyph?.isEditing) {
@@ -61,7 +61,7 @@ async function update(editorController) {
   const varGlyph = positionedGlyph.varGlyph;
 
   const splitLoc = varGlyph.model.splitDiscreteLocation(
-    editorController.sceneSettings.fontLocationSourceMapped,
+    editorController.sceneSettings.fontLocationSource,
   );
   const key = JSON.stringify(splitLoc.discreteLocation);
   let { model, usedKey, errors } = varGlyph.model._getModel(key);
@@ -72,70 +72,216 @@ async function update(editorController) {
   const axisNames = new Set(
     editorController.fontController.fontAxes
       .map(({ name }) => name)
-      .slice(0, 3),
+      .slice(0, 1),
   ); // TODO: UI
 
-  const piecewiseAxisValues = getPiecewiseAxisValues(axisNames, model.supports);
+  interpolationPaths = [];
 
   const { point: pointSelection } = utils.parseSelection(
     editorController.sceneSettings.selection,
   );
 
-  if (pointSelection?.length) {
-    const selectedPointSources = pointSelection.map((pointIndex) =>
-      discreteDeltas.sources[usedKey].map((glyph) =>
-        glyph.path.getPoint(pointIndex),
+  if (!pointSelection?.length) {
+    editorController.canvasController.requestUpdate();
+    return;
+  }
+
+  const selectedPointSources = pointSelection.map((pointIndex) =>
+    discreteDeltas.sources[usedKey].map((glyph) => {
+      const { x, y } = glyph.path.getPoint(pointIndex);
+      return { x, y };
+    }),
+  );
+
+  const selectedPointDeltas = selectedPointSources.map((pointSources) =>
+    model.getDeltas(pointSources),
+  );
+
+  for (const axisName of axisNames) {
+    interpolationPaths.push(
+      ...buildInterpolationPaths(
+        axisName,
+        location,
+        model,
+        selectedPointDeltas,
+        editorController,
       ),
     );
-
-    const selectedPointDeltas = selectedPointSources.map((pointSources) =>
-      model.getDeltas(pointSources),
-    );
-
-    const paths = new Array(pointSelection.length).fill(null);
-
-    pairwise(piecewiseAxisValues, (minValue, maxValue) => {
-      const polynomials = getSupportPolynomials(
-        location,
-        model.supports,
-        axisNames,
-        minValue,
-        maxValue,
-      );
-
-      for (const index of utils.range(pointSelection.length)) {
-        const xTerms = [];
-        const yTerms = [];
-        for (const [point, poly] of utils.zip(
-          selectedPointDeltas[index],
-          polynomials,
-        )) {
-          xTerms.push(polyMul([point.x], poly));
-          yTerms.push(polyMul([point.y], poly));
-        }
-
-        const xPoly = addTerms(xTerms);
-        const yPoly = addTerms(yTerms);
-        syncPolynomials(xPoly, yPoly);
-
-        let path = paths[index];
-
-        if (!path) {
-          path = new Path2D();
-          paths[index] = path;
-          path.moveTo(xPoly[0], yPoly[0]);
-        }
-
-        drawPolynomial(path, xPoly, yPoly);
-      }
-    });
-
-    nliPaths = paths;
-  } else {
-    nliPaths = [];
   }
 
   editorController.canvasController.requestUpdate();
+}
+
+function buildInterpolationPaths(
+  axisName,
+  location,
+  model,
+  selectedPointDeltas,
+  editorController,
+) {
+  const crossAxisMapping = editorController.fontController.crossAxisMapping;
+
+  const polyLocationBase = makePolyLocation(location);
+
+  const sectionLocations = [];
+
+  if (!crossAxisMapping.mappings.length) {
+    const piecewiseAxisValues = getPiecewiseAxisValues(
+      axisName,
+      model.supports,
+    );
+
+    pairwise(piecewiseAxisValues, (minValue, maxValue) => {
+      const polyLocation = patchObject(polyLocationBase, axisName, [
+        minValue,
+        maxValue - minValue,
+      ]);
+      sectionLocations.push(polyLocation);
+    });
+  } else {
+    pairwise(
+      getPiecewiseAxisValues(axisName, crossAxisMapping.model.supports),
+      (minValue, maxValue) => {
+        const polyLocationUnmapped = patchObject(polyLocationBase, axisName, [
+          minValue,
+          maxValue - minValue,
+        ]);
+
+        const polynomials = getSupportPolynomials(
+          polyLocationUnmapped,
+          crossAxisMapping.model.supports,
+        );
+
+        const polyLocationMapped = {};
+
+        for (const [axis, axisDeltas] of Object.entries(
+          crossAxisMapping.deltas,
+        )) {
+          const terms = [];
+          for (const [delta, poly] of utils.zip(axisDeltas, polynomials)) {
+            terms.push(polyMul([delta], poly));
+          }
+          polyLocationMapped[axis] = polyAdd(
+            polyLocationUnmapped[axis],
+            addTerms(terms),
+          );
+        }
+
+        const piecewiseAxisValueSet = new Set([minValue, maxValue]);
+
+        for (const [axisName, poly] of Object.entries(polyLocationMapped)) {
+          if (poly.length != 2) {
+            continue;
+          }
+
+          const [axisMinValue, extent] = poly;
+          const axisMaxValue = axisMinValue + extent;
+
+          const piecewiseAxisValues = getPiecewiseAxisValues(
+            axisName,
+            model.supports,
+          ).filter((value) => axisMinValue <= value && value <= axisMaxValue);
+
+          for (const value of piecewiseAxisValues) {
+            piecewiseAxisValueSet.add(
+              remap(value, axisMinValue, axisMaxValue, minValue, maxValue),
+            );
+          }
+        }
+
+        const piecewiseAxisValues = [...piecewiseAxisValueSet].sort(
+          (a, b) => a - b,
+        );
+
+        pairwise(piecewiseAxisValues, (pieceMinValue, pieceMaxValue) => {
+          const pieceLocation = { ...polyLocationMapped };
+
+          for (const [axisName, poly] of Object.entries(pieceLocation)) {
+            if (poly.length != 2) {
+              continue;
+            }
+
+            const [axisMinValue, extent] = poly;
+            const axisMaxValue = axisMinValue + extent;
+
+            const mappedMinValue = remap(
+              pieceMinValue,
+              minValue,
+              maxValue,
+              axisMinValue,
+              axisMaxValue,
+            );
+            const mappedMaxValue = remap(
+              pieceMaxValue,
+              minValue,
+              maxValue,
+              axisMinValue,
+              axisMaxValue,
+            );
+
+            pieceLocation[axisName] = [
+              mappedMinValue,
+              mappedMaxValue - mappedMinValue,
+            ];
+          }
+          sectionLocations.push(pieceLocation); // XXXX
+        });
+      },
+    );
+  }
+
+  const paths = new Array(selectedPointDeltas.length).fill(null);
+
+  for (const polyLocation of sectionLocations) {
+    const polynomials = getSupportPolynomials(polyLocation, model.supports);
+
+    for (const index of utils.range(selectedPointDeltas.length)) {
+      const xTerms = [];
+      const yTerms = [];
+      for (const [point, poly] of utils.zip(
+        selectedPointDeltas[index],
+        polynomials,
+      )) {
+        xTerms.push(polyMul([point.x], poly));
+        yTerms.push(polyMul([point.y], poly));
+      }
+
+      const xPoly = addTerms(xTerms);
+      const yPoly = addTerms(yTerms);
+      syncPolynomials(xPoly, yPoly);
+
+      let path = paths[index];
+
+      if (!path) {
+        path = new Path2D();
+        paths[index] = path;
+        path.moveTo(xPoly[0], yPoly[0]);
+      }
+
+      drawPolynomial(path, xPoly, yPoly);
+    }
+  }
+
+  return paths.filter((path) => !!path);
+}
+
+function makePolyLocation(location, movingAxes) {
+  return utils.mapObject(location, ([axisName, value]) => {
+    const [minValue, maxValue] = movingAxes?.[axisName] ?? [
+      undefined,
+      undefined,
+    ];
+    return [
+      axisName,
+      minValue !== undefined ? [minValue, maxValue - minValue] : [value],
+    ];
+  });
+}
+
+function patchObject(obj, key, value) {
+  const result = { ...obj };
+  result[key] = value;
+  return result;
 }
 
 function addTerms(terms) {
@@ -207,12 +353,14 @@ function drawPolynomial(path, xPoly, yPoly) {
   }
 }
 
-function getPiecewiseAxisValues(axisNames, supports) {
+function getPiecewiseAxisValues(axisName, supports) {
   const piecewiseAxisValues = new Set();
 
   for (const support of supports) {
-    for (const [axis, [lower, peak, upper]] of Object.entries(support)) {
-      if (axisNames.has(axis)) {
+    for (const [supportAxisName, [lower, peak, upper]] of Object.entries(
+      support,
+    )) {
+      if (supportAxisName === axisName) {
         piecewiseAxisValues.add(lower);
         piecewiseAxisValues.add(peak);
         piecewiseAxisValues.add(upper);
@@ -223,25 +371,11 @@ function getPiecewiseAxisValues(axisNames, supports) {
   return [...piecewiseAxisValues].sort((a, b) => a - b);
 }
 
-function getSupportPolynomials(
-  location,
-  supports,
-  axisNames,
-  minValue,
-  maxValue,
-) {
-  return supports.map((support) =>
-    getSupportPolynomial(location, support, axisNames, minValue, maxValue),
-  );
+function getSupportPolynomials(polyLocation, supports) {
+  return supports.map((support) => getSupportPolynomial(polyLocation, support));
 }
 
-function getSupportPolynomial(
-  location,
-  support,
-  axisNames,
-  minValue,
-  maxValue,
-) {
+function getSupportPolynomial(polyLocation, support) {
   let polynomial = [1.0];
 
   for (const [axis, [lower, peak, upper]] of Object.entries(support)) {
@@ -255,23 +389,43 @@ function getSupportPolynomial(
       continue;
     }
 
-    if (axisNames.has(axis)) {
+    const polyLocationValue = polyLocation[axis] ?? [0];
+
+    if (!polyLocationValue.length) {
+      polynomial = [];
+      break;
+    }
+
+    utils.assert(
+      polyLocationValue.length === 1 || polyLocationValue.length === 2,
+    );
+
+    let polyScalar;
+
+    if (polyLocationValue.length === 2) {
       // movement
-      const scalarMinimum = calcScalar(minValue, lower, peak, upper);
-      const scalarMaximum = calcScalar(maxValue, lower, peak, upper);
+      const scalarMinimum = calcScalar(
+        polyLocationValue[0],
+        lower,
+        peak,
+        upper,
+      );
+      const scalarMaximum = calcScalar(
+        polyLocationValue[0] + polyLocationValue[1],
+        lower,
+        peak,
+        upper,
+      );
 
       if (!scalarMinimum && !scalarMaximum) {
         polynomial = [];
         break;
       }
 
-      polynomial = polyMul(polynomial, [
-        scalarMinimum,
-        scalarMaximum - scalarMinimum,
-      ]);
+      polyScalar = [scalarMinimum, scalarMaximum - scalarMinimum];
     } else {
       // static
-      const v = location[axis] || 0.0;
+      const v = polyLocationValue[0] ?? 0.0;
 
       if (v === peak) {
         continue;
@@ -284,8 +438,10 @@ function getSupportPolynomial(
         break;
       }
 
-      polynomial = polyMul(polynomial, [scalar]);
+      polyScalar = [scalar];
     }
+
+    polynomial = polyMul(polynomial, polyScalar);
   }
 
   return polynomial;
@@ -354,4 +510,12 @@ function polyMul(a, b) {
   }
 
   return res;
+}
+
+// Misc utils
+
+function remap(value, start1, stop1, start2, stop2) {
+  // Re-maps a number from one range to another.
+  const t = (value - start1) / (stop1 - start1);
+  return start2 + (stop2 - start2) * t;
 }
