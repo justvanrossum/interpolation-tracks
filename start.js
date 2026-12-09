@@ -183,10 +183,10 @@ function buildInterpolationPaths(
             continue;
           }
 
-          const [axisMinValue, extent] = poly;
-          const axisMaxValue = axisMinValue + extent;
+          const [axisStartValue, extent] = poly;
+          const axisEndValue = axisStartValue + extent;
 
-          const rng = [axisMinValue, axisMaxValue].sort((a, b) => a - b);
+          const rng = [axisStartValue, axisEndValue].sort((a, b) => a - b);
 
           const piecewiseAxisValues = getPiecewiseAxisValues(
             axisName,
@@ -195,7 +195,7 @@ function buildInterpolationPaths(
 
           for (const value of piecewiseAxisValues) {
             piecewiseAxisValueSet.add(
-              remap(value, axisMinValue, axisMaxValue, minValue, maxValue),
+              remap(value, axisStartValue, axisEndValue, minValue, maxValue),
             );
           }
         }
@@ -212,22 +212,22 @@ function buildInterpolationPaths(
               continue;
             }
 
-            const [axisMinValue, extent] = poly;
-            const axisMaxValue = axisMinValue + extent;
+            const [axisStartValue, extent] = poly;
+            const axisEndValue = axisStartValue + extent;
 
             const mappedMinValue = remap(
               pieceMinValue,
               minValue,
               maxValue,
-              axisMinValue,
-              axisMaxValue,
+              axisStartValue,
+              axisEndValue,
             );
             const mappedMaxValue = remap(
               pieceMaxValue,
               minValue,
               maxValue,
-              axisMinValue,
-              axisMaxValue,
+              axisStartValue,
+              axisEndValue,
             );
 
             pieceLocation[axisName] = [
