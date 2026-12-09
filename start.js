@@ -165,15 +165,15 @@ function buildInterpolationPaths(
 
         const polyLocationMapped = {};
 
-        for (const [axis, axisDeltas] of Object.entries(
+        for (const [axisName, axisDeltas] of Object.entries(
           crossAxisMapping.deltas,
         )) {
           const terms = [];
           for (const [delta, poly] of utils.zip(axisDeltas, polynomials)) {
             terms.push(polyMul([delta], poly));
           }
-          polyLocationMapped[axis] = polyAdd(
-            polyLocationUnmapped[axis],
+          polyLocationMapped[axisName] = polyAdd(
+            polyLocationUnmapped[axisName],
             addTerms(terms),
           );
         }
@@ -392,7 +392,7 @@ function getSupportPolynomials(polyLocation, supports) {
 function getSupportPolynomial(polyLocation, support) {
   let polynomial = [1.0];
 
-  for (const [axis, [lower, peak, upper]] of Object.entries(support)) {
+  for (const [axisName, [lower, peak, upper]] of Object.entries(support)) {
     if (peak === 0.0) {
       continue;
     }
@@ -403,7 +403,7 @@ function getSupportPolynomial(polyLocation, support) {
       continue;
     }
 
-    const polyLocationValue = polyLocation[axis] ?? [0];
+    const polyLocationValue = polyLocation[axisName] ?? [0];
 
     if (!polyLocationValue.length) {
       polynomial = [];
