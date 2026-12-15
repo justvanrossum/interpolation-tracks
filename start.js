@@ -137,6 +137,7 @@ class InterpolationLinesPanel extends HTMLElement {
     const axisNames = this.fontController.axes.axes
       .filter((axis) => !axis.hidden)
       .map((axis) => axis.name);
+
     const hiddenAxisNames = this.fontController.axes.axes
       .filter((axis) => axis.hidden)
       .map((axis) => axis.name);
@@ -149,6 +150,7 @@ class InterpolationLinesPanel extends HTMLElement {
         ]),
       ),
     );
+
     axesController.addListener((event) => {
       settings.selectedAxisNames = Object.entries(axesController.model)
         .filter(([key, value]) => value)
