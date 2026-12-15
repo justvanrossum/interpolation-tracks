@@ -1,14 +1,20 @@
 let utils;
+let html;
+let observableObject;
+let uiUtils;
 
 export function start(editorController, pluginPath, fontraInternals) {
   const glyphSelector =
     fontraInternals.editor.visualizationLayerDefinitions.glyphSelector;
 
   utils = fontraInternals.core.utils;
+  html = fontraInternals.core.htmlUtils;
+  observableObject = fontraInternals.core.observableObject;
+  uiUtils = fontraInternals.core.uiUtils;
 
   const visLayer = {
-    identifier: "testing.plugin.2",
-    name: "testing.plugin",
+    identifier: VIS_LAYER_ID,
+    name: "Interpolation Lines",
     selectionFunc: glyphSelector("editing"),
     userSwitchable: true,
     defaultOn: true,
@@ -17,6 +23,7 @@ export function start(editorController, pluginPath, fontraInternals) {
     colors: { testColor: "#0D07" },
     colorsDarkMode: { testColor: "#0D07" },
     draw: ({ context, positionedGlyph, parameters, model, controller }) => {
+      console.log("draw");
       context.strokeStyle = parameters.testColor;
       context.lineWidth = parameters.strokeWidth;
       context.lineJoin = "round";
@@ -51,9 +58,99 @@ export function start(editorController, pluginPath, fontraInternals) {
     },
     false,
   );
+
+  const panel = new InterpolationLinesPanel(
+    editorController,
+    `${pluginPath}/icon.svg`,
+  );
+  editorController.addSidebarPanel(panel, "right");
 }
 
+const defaultColors = [
+  "#00A800",
+  "#7D40FF",
+  "#F02200",
+  "#00A9C5",
+  "#E200BD",
+  "#828C00",
+  "#0071FF",
+  "#FF0000",
+];
+
+const VIS_LAYER_ID = "justvanrossum-interpolation-lines.lines";
+
+class InterpolationLinesPanel extends HTMLElement {
+  identifier = "justvanrossum-interpolation-lines";
+  name = "Interpolation Lines";
+
+  panelStyles = `
+    .panel-container {
+      padding: 1em;
+      display: grid;
+      gap: 0em;
+    }
+
+    .panel-title {
+      font-weight: bold;
+      margin-bottom: 0.5em;
+    }
+  `;
+
+  constructor(editorController, iconPath) {
+    super();
+    this.iconPath = iconPath;
+    this.editorController = editorController;
+    this.fontController = editorController.fontController;
+    this.attachShadow({ mode: "open" });
+    this.setupContent();
+  }
+
+  setupContent() {
+    this.shadowRoot.innerHTML = "";
+    this.shadowRoot.appendChild(html.style({}, [this.panelStyles]));
+
+    const axisNames = this.fontController.axes.axes
+      .filter((axis) => !axis.hidden)
+      .map((axis) => axis.name);
+    const hiddenAxisNames = this.fontController.axes.axes
+      .filter((axis) => axis.hidden)
+      .map((axis) => axis.name);
+
+    this.axesController = new observableObject.ObservableController(
+      Object.fromEntries(axisNames.map((axisName) => [axisName, false])),
+    );
+    this.axesController.addListener((event) => {
+      selectedAxisNames = Object.entries(this.axesController.model)
+        .filter(([key, value]) => value)
+        .map(([key, value]) => key);
+      update(this.editorController).then(() => {
+        this.editorController.visualizationLayersSettings.model[VIS_LAYER_ID] =
+          !!selectedAxisNames.length;
+      });
+    });
+
+    const container = html.div({ class: "panel-container" }, []);
+
+    container.appendChild(
+      html.div({ class: "panel-title" }, ["Interpolation Lines"]),
+    );
+
+    for (const axisName of axisNames) {
+      container.appendChild(
+        uiUtils.labeledCheckbox(axisName, this.axesController, axisName),
+      );
+    }
+
+    this.shadowRoot.appendChild(container);
+  }
+}
+
+customElements.define("interpolation-lines-panel", InterpolationLinesPanel);
+
 let interpolationPaths = [];
+let interpolationPathsByAxisName = {};
+let selectedAxisNames = [];
+let axisColors = {};
 
 async function update(editorController) {
   if (!editorController.sceneModel.selectedGlyph?.isEditing) {
@@ -78,12 +175,6 @@ async function update(editorController) {
 
   const discreteDeltas = await varGlyph.getDeltasAsync();
 
-  const axisNames = new Set(
-    editorController.fontController.fontAxes
-      .map(({ name }) => name)
-      .slice(0, 1),
-  ); // TODO: UI
-
   interpolationPaths = [];
 
   const { point: pointSelection } = utils.parseSelection(
@@ -106,19 +197,45 @@ async function update(editorController) {
     model.getDeltas(pointSources),
   );
 
-  const axisColors = {};
+  interpolationPathsByAxisName = {};
 
-  for (const axisName of axisNames) {
-    interpolationPaths.push(
-      ...buildInterpolationPaths(
-        axisName,
-        location,
-        model,
-        selectedPointDeltas,
-        editorController,
-      ).map((path) => ({ path, color: axisColors[axisName] })),
+  selectedAxisNames.forEach((axisName, index) => {
+    interpolationPathsByAxisName[axisName] = buildInterpolationPaths(
+      axisName,
+      location,
+      model,
+      selectedPointDeltas,
+      editorController,
     );
-  }
+  });
+
+  updateColors(
+    editorController.fontController.axes.axes.map((axis) => axis.name),
+  );
+}
+
+function updateColors(axisNames) {
+  const opacityHex = "77";
+
+  interpolationPaths = [];
+
+  axisNames.forEach((axisName, index) => {
+    const paths = interpolationPathsByAxisName[axisName];
+    if (!paths) {
+      return;
+    }
+
+    const color =
+      (axisColors[axisName] || defaultColors[index % defaultColors.length]) +
+      opacityHex;
+
+    interpolationPaths.push(
+      ...interpolationPathsByAxisName[axisName].map((path) => ({
+        path,
+        color,
+      })),
+    );
+  });
 
   editorController.canvasController.requestUpdate();
 }
