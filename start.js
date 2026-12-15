@@ -93,6 +93,17 @@ class InterpolationLinesPanel extends HTMLElement {
       font-weight: bold;
       margin-bottom: 0.5em;
     }
+
+    .opacity-slider-container {
+      display: grid;
+      grid-template-columns: min-content min-content;
+      align-items: center;
+      gap: 0.5em;
+    }
+
+    .opacity-slider-container > input {
+      width: 8em;
+    }
   `;
 
   constructor(editorController, iconPath) {
@@ -135,6 +146,25 @@ class InterpolationLinesPanel extends HTMLElement {
       html.div({ class: "panel-title" }, ["Interpolation Lines"]),
     );
 
+    const sliderElement = html.input({
+      type: "range",
+      min: 0,
+      max: 255,
+      oninput: (event) => {
+        lineOpacity = event.target.valueAsNumber;
+        updateColors(this.fontController.axes.axes.map((axis) => axis.name));
+      },
+    });
+
+    sliderElement.value = lineOpacity;
+
+    container.appendChild(
+      html.div({ class: "opacity-slider-container" }, [
+        "Opacity",
+        sliderElement,
+      ]),
+    );
+
     for (const axisName of axisNames) {
       container.appendChild(
         uiUtils.labeledCheckbox(axisName, this.axesController, axisName),
@@ -151,6 +181,7 @@ let interpolationPaths = [];
 let interpolationPathsByAxisName = {};
 let selectedAxisNames = [];
 let axisColors = {};
+let lineOpacity = 128;
 
 async function update(editorController) {
   if (!editorController.sceneModel.selectedGlyph?.isEditing) {
@@ -215,8 +246,7 @@ async function update(editorController) {
 }
 
 function updateColors(axisNames) {
-  const opacityHex = "77";
-
+  const opacityHex = lineOpacity.toString(16).padStart(2, 0);
   interpolationPaths = [];
 
   axisNames.forEach((axisName, index) => {
