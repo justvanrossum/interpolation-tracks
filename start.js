@@ -1,7 +1,15 @@
 let utils;
 let html;
-let observableObject;
+let ObservableController;
 let uiUtils;
+
+const defaultSettings = {
+  selectedAxisNames: [],
+  lineOpacity: 128,
+  axisColors: {},
+};
+let settingsController;
+let settings;
 
 export function start(editorController, pluginPath, fontraInternals) {
   const glyphSelector =
@@ -9,8 +17,15 @@ export function start(editorController, pluginPath, fontraInternals) {
 
   utils = fontraInternals.core.utils;
   html = fontraInternals.core.htmlUtils;
-  observableObject = fontraInternals.core.observableObject;
+  ObservableController =
+    fontraInternals.core.observableObject.ObservableController;
   uiUtils = fontraInternals.core.uiUtils;
+
+  settingsController = new ObservableController({ ...defaultSettings });
+  settingsController.synchronizeWithLocalStorage(
+    "justvanrossum-interpolation-lines-",
+  );
+  settings = settingsController.model;
 
   const visLayer = {
     identifier: VIS_LAYER_ID,
@@ -126,18 +141,23 @@ class InterpolationLinesPanel extends HTMLElement {
       .filter((axis) => axis.hidden)
       .map((axis) => axis.name);
 
-    this.axesController = new observableObject.ObservableController(
-      Object.fromEntries(axisNames.map((axisName) => [axisName, false])),
+    const axesController = new ObservableController(
+      Object.fromEntries(
+        axisNames.map((axisName) => [
+          axisName,
+          settings.selectedAxisNames.includes(axisName),
+        ]),
+      ),
     );
-    this.axesController.addListener((event) => {
-      selectedAxisNames = Object.entries(this.axesController.model)
+    axesController.addListener((event) => {
+      settings.selectedAxisNames = Object.entries(axesController.model)
         .filter(([key, value]) => value)
         .map(([key, value]) => key);
 
       update(this.editorController);
 
       this.editorController.visualizationLayersSettings.model[VIS_LAYER_ID] =
-        !!selectedAxisNames.length;
+        !!settings.selectedAxisNames.length;
     });
 
     const container = html.div({ class: "panel-container" }, []);
@@ -151,12 +171,12 @@ class InterpolationLinesPanel extends HTMLElement {
       min: 0,
       max: 255,
       oninput: (event) => {
-        lineOpacity = event.target.valueAsNumber;
+        settings.lineOpacity = event.target.valueAsNumber;
         updateColors(this.fontController.axes.axes.map((axis) => axis.name));
       },
     });
 
-    sliderElement.value = lineOpacity;
+    sliderElement.value = settings.lineOpacity;
 
     container.appendChild(
       html.div({ class: "opacity-slider-container" }, [
@@ -167,7 +187,7 @@ class InterpolationLinesPanel extends HTMLElement {
 
     for (const axisName of axisNames) {
       container.appendChild(
-        uiUtils.labeledCheckbox(axisName, this.axesController, axisName),
+        uiUtils.labeledCheckbox(axisName, axesController, axisName),
       );
     }
 
@@ -179,9 +199,6 @@ customElements.define("interpolation-lines-panel", InterpolationLinesPanel);
 
 let interpolationPaths = [];
 let interpolationPathsByAxisName = {};
-let selectedAxisNames = [];
-let axisColors = {};
-let lineOpacity = 128;
 
 async function update(editorController) {
   if (!editorController.sceneModel.selectedGlyph?.isEditing) {
@@ -230,7 +247,7 @@ async function update(editorController) {
 
   interpolationPathsByAxisName = {};
 
-  selectedAxisNames.forEach((axisName, index) => {
+  settings.selectedAxisNames.forEach((axisName, index) => {
     interpolationPathsByAxisName[axisName] = buildInterpolationPaths(
       axisName,
       location,
@@ -246,7 +263,7 @@ async function update(editorController) {
 }
 
 function updateColors(axisNames) {
-  const opacityHex = lineOpacity.toString(16).padStart(2, 0);
+  const opacityHex = settings.lineOpacity.toString(16).padStart(2, 0);
   interpolationPaths = [];
 
   axisNames.forEach((axisName, index) => {
@@ -256,8 +273,8 @@ function updateColors(axisNames) {
     }
 
     const color =
-      (axisColors[axisName] || defaultColors[index % defaultColors.length]) +
-      opacityHex;
+      (settings.axisColors[axisName] ||
+        defaultColors[index % defaultColors.length]) + opacityHex;
 
     interpolationPaths.push(
       ...interpolationPathsByAxisName[axisName].map((path) => ({
