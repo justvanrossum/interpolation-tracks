@@ -23,7 +23,6 @@ export function start(editorController, pluginPath, fontraInternals) {
     colors: { testColor: "#0D07" },
     colorsDarkMode: { testColor: "#0D07" },
     draw: ({ context, positionedGlyph, parameters, model, controller }) => {
-      console.log("draw");
       context.strokeStyle = parameters.testColor;
       context.lineWidth = parameters.strokeWidth;
       context.lineJoin = "round";
@@ -123,10 +122,11 @@ class InterpolationLinesPanel extends HTMLElement {
       selectedAxisNames = Object.entries(this.axesController.model)
         .filter(([key, value]) => value)
         .map(([key, value]) => key);
-      update(this.editorController).then(() => {
-        this.editorController.visualizationLayersSettings.model[VIS_LAYER_ID] =
-          !!selectedAxisNames.length;
-      });
+
+      update(this.editorController);
+
+      this.editorController.visualizationLayersSettings.model[VIS_LAYER_ID] =
+        !!selectedAxisNames.length;
     });
 
     const container = html.div({ class: "panel-container" }, []);
