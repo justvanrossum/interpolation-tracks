@@ -168,6 +168,14 @@ class InterpolationLinesPanel extends HTMLElement {
       html.div({ class: "panel-title" }, ["Interpolation Lines"]),
     );
 
+    container.appendChild(
+      uiUtils.labeledCheckbox(
+        "Enabled",
+        this.editorController.visualizationLayersSettings,
+        VIS_LAYER_ID,
+      ),
+    );
+
     const sliderElement = html.input({
       type: "range",
       min: 0,
