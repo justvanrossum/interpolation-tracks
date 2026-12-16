@@ -1,3 +1,5 @@
+const VIS_LAYER_ID = "justvanrossum-interpolation-lines.lines";
+
 let utils;
 let html;
 let ObservableController;
@@ -93,8 +95,6 @@ const defaultColors = [
   "#FF0000",
 ];
 
-const VIS_LAYER_ID = "justvanrossum-interpolation-lines.lines";
-
 class InterpolationLinesPanel extends HTMLElement {
   identifier = "justvanrossum-interpolation-lines";
   name = "Interpolation Lines";
@@ -109,6 +109,12 @@ class InterpolationLinesPanel extends HTMLElement {
     .panel-title {
       font-weight: bold;
       margin-bottom: 0.5em;
+    }
+
+    .section-header {
+      font-weight: bold;
+      margin-top: 0.5em;
+      margin-bottom: 0.2em;
     }
 
     .opacity-slider-container {
@@ -130,6 +136,10 @@ class InterpolationLinesPanel extends HTMLElement {
     this.fontController = editorController.fontController;
     this.attachShadow({ mode: "open" });
     this.setupContent();
+
+    settingsController.addKeyListener("showHiddenAxes", (event) =>
+      this.setupContent(),
+    );
   }
 
   setupContent() {
@@ -184,10 +194,6 @@ class InterpolationLinesPanel extends HTMLElement {
       ),
     );
 
-    settingsController.addKeyListener("showHiddenAxes", (event) =>
-      this.setupContent(),
-    );
-
     const sliderElement = html.input({
       type: "range",
       min: 0,
@@ -205,6 +211,10 @@ class InterpolationLinesPanel extends HTMLElement {
         "Opacity",
         sliderElement,
       ]),
+    );
+
+    container.appendChild(
+      html.div({ class: "section-header" }, ["Show lines for axes:"]),
     );
 
     for (const axisName of axisNames) {
