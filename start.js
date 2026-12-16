@@ -245,8 +245,6 @@ async function update(editorController) {
 
   const discreteDeltas = await varGlyph.getDeltasAsync();
 
-  interpolationPaths = [];
-
   const { point: pointSelection } = utils.parseSelection(
     editorController.sceneSettings.selection,
   );
