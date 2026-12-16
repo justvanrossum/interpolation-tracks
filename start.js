@@ -7,7 +7,9 @@ const defaultSettings = {
   selectedAxisNames: [],
   lineOpacity: 128,
   axisColors: {},
+  showHiddenAxes: false,
 };
+
 let settingsController;
 let settings;
 
@@ -135,11 +137,9 @@ class InterpolationLinesPanel extends HTMLElement {
     this.shadowRoot.appendChild(html.style({}, [this.panelStyles]));
 
     const axisNames = this.fontController.axes.axes
-      .filter((axis) => !axis.hidden)
-      .map((axis) => axis.name);
-
-    const hiddenAxisNames = this.fontController.axes.axes
-      .filter((axis) => axis.hidden)
+      .filter(
+        (axis) => !axis.values && (!axis.hidden || settings.showHiddenAxes),
+      )
       .map((axis) => axis.name);
 
     const axesController = new ObservableController(
@@ -174,6 +174,18 @@ class InterpolationLinesPanel extends HTMLElement {
         this.editorController.visualizationLayersSettings,
         VIS_LAYER_ID,
       ),
+    );
+
+    container.appendChild(
+      uiUtils.labeledCheckbox(
+        "Show hidden axes",
+        settingsController,
+        "showHiddenAxes",
+      ),
+    );
+
+    settingsController.addKeyListener("showHiddenAxes", (event) =>
+      this.setupContent(),
     );
 
     const sliderElement = html.input({
