@@ -310,7 +310,10 @@ function buildInterpolationPaths(
 
   const sectionLocations = [];
 
-  if (!crossAxisMapping.mappings.length) {
+  if (
+    !crossAxisMapping.mappings.length ||
+    editorController.sceneSettings.fontAxesSkipMapping
+  ) {
     const piecewiseAxisValues = getPiecewiseAxisValues(
       axisName,
       model.supports,
