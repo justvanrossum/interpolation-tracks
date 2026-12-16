@@ -1,8 +1,9 @@
 {
-  "name": "Testing",
+  "name": "Interpolation Lines",
   "author": "Just van Rossum",
-  "homepage": "https://github.com/justvanrossum/ssss",
-  "keywords": ["non-linear interpolation", "higher order interpolation"],
+  "homepage": "https://github.com/justvanrossum/interpolation-lines",
+  "minimum-fontra-version": "2026.10.3",
+  "keywords": ["interpolation", "non-linear interpolation", "higher order interpolation"],
   "made-with-ai": "no",
   "entry-points": [
     {
