@@ -255,20 +255,31 @@ async function update(editorController) {
 
   const discreteDeltas = await varGlyph.getDeltasAsync();
 
-  const { point: pointSelection } = utils.parseSelection(
-    editorController.sceneSettings.selection,
-  );
+  const { point: pointSelection, component: componentSelection } =
+    utils.parseSelection(editorController.sceneSettings.selection);
 
-  if (!pointSelection?.length) {
+  if (!pointSelection?.length && !componentSelection?.length) {
     editorController.canvasController.requestUpdate();
     return;
   }
 
-  const selectedPointSources = pointSelection.map((pointIndex) =>
-    discreteDeltas.sources[usedKey].map((glyph) => {
-      const { x, y } = glyph.path.getPoint(pointIndex);
-      return { x, y };
-    }),
+  const deltas = discreteDeltas.sources[usedKey];
+
+  const selectedPointSources = (
+    pointSelection?.map((pointIndex) =>
+      deltas.map((glyph) => {
+        const { x, y } = glyph.path.getPoint(pointIndex);
+        return { x, y };
+      }),
+    ) ?? []
+  ).concat(
+    componentSelection?.map((componentIndex) =>
+      deltas.map((glyph) => {
+        const { translateX: x, translateY: y } =
+          glyph.components[componentIndex].transformation;
+        return { x, y };
+      }),
+    ) ?? [],
   );
 
   const selectedPointDeltas = selectedPointSources.map((pointSources) =>
