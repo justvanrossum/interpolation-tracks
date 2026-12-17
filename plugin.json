@@ -4,7 +4,7 @@
   "homepage": "https://github.com/justvanrossum/interpolation-lines",
   "minimum-fontra-version": "2026.10.3",
   "keywords": ["interpolation", "non-linear interpolation", "higher order interpolation"],
-  "made-with-ai-assistance": "no",
+  "made-with-ai-assistance": false,
   "entry-points": [
     {
       "type": "editor",
