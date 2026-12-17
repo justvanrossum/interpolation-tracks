@@ -85,14 +85,14 @@ export function start(editorController, pluginPath, fontraInternals) {
 }
 
 const defaultColors = [
-  "#00A800",
-  "#7D40FF",
-  "#F02200",
-  "#00A9C5",
-  "#E200BD",
-  "#828C00",
-  "#0071FF",
-  "#FF0000",
+  "#00C300",
+  "#7577FF",
+  "#FF3A00",
+  "#00CFC7",
+  "#F72EFA",
+  "#BF9F00",
+  "#00A2FF",
+  "#FF0048",
 ];
 
 class InterpolationLinesPanel extends HTMLElement {
