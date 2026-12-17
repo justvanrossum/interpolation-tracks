@@ -104,6 +104,9 @@ class InterpolationLinesPanel extends HTMLElement {
       padding: 1em;
       display: grid;
       gap: 0em;
+      height: 100%;
+      align-content: start;
+      box-sizing: border-box;
     }
 
     .panel-title {
@@ -126,6 +129,10 @@ class InterpolationLinesPanel extends HTMLElement {
 
     .opacity-slider-container > input {
       width: 8em;
+    }
+
+    .axes-container {
+      overflow: auto;
     }
   `;
 
@@ -217,11 +224,15 @@ class InterpolationLinesPanel extends HTMLElement {
       html.div({ class: "section-header" }, ["Show lines for axes:"]),
     );
 
+    const axesContainer = html.div({ class: "axes-container" });
+
     for (const axisName of axisNames) {
-      container.appendChild(
+      axesContainer.appendChild(
         uiUtils.labeledCheckbox(axisName, axesController, axisName),
       );
     }
+
+    container.appendChild(axesContainer);
 
     this.shadowRoot.appendChild(container);
   }
