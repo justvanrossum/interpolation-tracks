@@ -233,6 +233,8 @@ let interpolationPaths = [];
 let interpolationPathsByAxisName = {};
 
 async function update(editorController) {
+  interpolationPaths = [];
+
   if (!editorController.sceneModel.selectedGlyph?.isEditing) {
     return;
   }
