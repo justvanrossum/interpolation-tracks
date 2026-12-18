@@ -1,4 +1,4 @@
-const VIS_LAYER_ID = "justvanrossum-interpolation-lines.lines";
+const VIS_LAYER_ID = "justvanrossum-interpolation-tracks.tracks";
 
 let utils;
 let html;
@@ -27,13 +27,13 @@ export function start(editorController, pluginPath, fontraInternals) {
 
   settingsController = new ObservableController({ ...defaultSettings });
   settingsController.synchronizeWithLocalStorage(
-    "justvanrossum-interpolation-lines-",
+    "justvanrossum-interpolation-tracks-",
   );
   settings = settingsController.model;
 
   const visLayer = {
     identifier: VIS_LAYER_ID,
-    name: "Interpolation Lines",
+    name: "Interpolation Tracks",
     selectionFunc: glyphSelector("editing"),
     userSwitchable: true,
     defaultOn: true,
@@ -77,7 +77,7 @@ export function start(editorController, pluginPath, fontraInternals) {
     false,
   );
 
-  const panel = new InterpolationLinesPanel(
+  const panel = new InterpolationTracksPanel(
     editorController,
     `${pluginPath}/icon.svg`,
   );
@@ -95,9 +95,9 @@ const defaultColors = [
   "#FF0048",
 ];
 
-class InterpolationLinesPanel extends HTMLElement {
-  identifier = "justvanrossum-interpolation-lines";
-  name = "Interpolation Lines";
+class InterpolationTracksPanel extends HTMLElement {
+  identifier = "justvanrossum-interpolation-tracks";
+  name = "Interpolation Tracks";
 
   panelStyles = `
     .panel-container {
@@ -182,7 +182,7 @@ class InterpolationLinesPanel extends HTMLElement {
     const container = html.div({ class: "panel-container" }, []);
 
     container.appendChild(
-      html.div({ class: "panel-title" }, ["Interpolation Lines"]),
+      html.div({ class: "panel-title" }, ["Interpolation Tracks"]),
     );
 
     container.appendChild(
@@ -221,7 +221,7 @@ class InterpolationLinesPanel extends HTMLElement {
     );
 
     container.appendChild(
-      html.div({ class: "section-header" }, ["Show lines for axes:"]),
+      html.div({ class: "section-header" }, ["Show tracks for axes:"]),
     );
 
     const axesContainer = html.div({ class: "axes-container" });
@@ -238,7 +238,7 @@ class InterpolationLinesPanel extends HTMLElement {
   }
 }
 
-customElements.define("interpolation-lines-panel", InterpolationLinesPanel);
+customElements.define("interpolation-tracks-panel", InterpolationTracksPanel);
 
 let interpolationPaths = [];
 let interpolationPathsByAxisName = {};

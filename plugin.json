@@ -1,7 +1,7 @@
 {
-  "name": "Interpolation Lines",
+  "name": "Interpolation Tracks",
   "author": "Just van Rossum",
-  "homepage": "https://github.com/justvanrossum/interpolation-lines",
+  "homepage": "https://github.com/justvanrossum/interpolation-tracks",
   "description": "A plugin that visualizes the movement of selected points for selected axes across the designspace",
   "minimum-fontra-version": "2026.10.3",
   "keywords": ["interpolation", "visualization", "non-linear interpolation", "higher order interpolation"],
