@@ -69,19 +69,20 @@ export function start(editorController, pluginPath, fontraInternals) {
     utils.throttleCalls(() => update(editorController), 20),
   );
 
-  editorController.fontController.addChangeListener(
-    { axes: null },
-    (change, isExternalChange) => {
-      update(editorController);
-    },
-    false,
-  );
-
   const panel = new InterpolationTracksPanel(
     editorController,
     `${pluginPath}/icon.svg`,
   );
   editorController.addSidebarPanel(panel, "right");
+
+  editorController.fontController.addChangeListener(
+    { axes: null },
+    (change, isExternalChange) => {
+      update(editorController);
+      panel.setupContent();
+    },
+    false,
+  );
 }
 
 const defaultColors = [
