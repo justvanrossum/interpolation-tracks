@@ -277,6 +277,19 @@ async function update(editorController) {
     return;
   }
 
+  const fallbackAxisValues = Object.fromEntries(
+    editorController.fontController.axes.axes
+      .filter((axis) => settings.selectedAxisNames.includes(axis.name))
+      .map((axis) => [
+        axis.name,
+        axis.maxValue === axis.defaultValue
+          ? [-1, 0]
+          : axis.minValue === axis.defaultValue
+          ? [0, 1]
+          : [-1, 0, 1],
+      ]),
+  );
+
   const deltas = discreteDeltas.sources[usedKey];
 
   const selectedPointSources = (
@@ -309,6 +322,7 @@ async function update(editorController) {
       model,
       selectedPointDeltas,
       editorController,
+      fallbackAxisValues[axisName],
     );
   });
 
@@ -348,6 +362,7 @@ function buildInterpolationPaths(
   model,
   selectedPointDeltas,
   editorController,
+  fallbackAxisValues,
 ) {
   const crossAxisMapping = editorController.fontController.crossAxisMapping;
 
@@ -373,7 +388,11 @@ function buildInterpolationPaths(
     });
   } else {
     pairwise(
-      getPiecewiseAxisValues(axisName, crossAxisMapping.model.supports),
+      getPiecewiseAxisValues(
+        axisName,
+        crossAxisMapping.model.supports,
+        fallbackAxisValues,
+      ),
       (minValue, maxValue) => {
         const polyLocationUnmapped = patchObject(polyLocationBase, axisName, [
           minValue,
@@ -589,7 +608,7 @@ function drawPolynomial(path, xPoly, yPoly) {
   }
 }
 
-function getPiecewiseAxisValues(axisName, supports) {
+function getPiecewiseAxisValues(axisName, supports, fallbackAxisValues) {
   const piecewiseAxisValues = new Set();
 
   for (const support of supports) {
@@ -604,7 +623,9 @@ function getPiecewiseAxisValues(axisName, supports) {
     }
   }
 
-  return [...piecewiseAxisValues].sort((a, b) => a - b);
+  return piecewiseAxisValues.size
+    ? [...piecewiseAxisValues].sort((a, b) => a - b)
+    : fallbackAxisValues ?? [];
 }
 
 function getSupportPolynomials(polyLocation, supports) {
