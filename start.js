@@ -148,6 +148,13 @@ class InterpolationTracksPanel extends HTMLElement {
     settingsController.addKeyListener("showHiddenAxes", (event) =>
       this.setupContent(),
     );
+
+    settingsController.addKeyListener("selectedAxisNames", (event) => {
+      for (const axisName of Object.keys(this.axesController.model)) {
+        this.axesController.model[axisName] =
+          settings.selectedAxisNames.includes(axisName);
+      }
+    });
   }
 
   setupContent() {
@@ -160,7 +167,7 @@ class InterpolationTracksPanel extends HTMLElement {
       )
       .map((axis) => axis.name);
 
-    const axesController = new ObservableController(
+    this.axesController = new ObservableController(
       Object.fromEntries(
         axisNames.map((axisName) => [
           axisName,
@@ -169,8 +176,8 @@ class InterpolationTracksPanel extends HTMLElement {
       ),
     );
 
-    axesController.addListener((event) => {
-      settings.selectedAxisNames = Object.entries(axesController.model)
+    this.axesController.addListener((event) => {
+      settings.selectedAxisNames = Object.entries(this.axesController.model)
         .filter(([key, value]) => value)
         .map(([key, value]) => key);
 
@@ -229,7 +236,7 @@ class InterpolationTracksPanel extends HTMLElement {
 
     for (const axisName of axisNames) {
       axesContainer.appendChild(
-        uiUtils.labeledCheckbox(axisName, axesController, axisName),
+        uiUtils.labeledCheckbox(axisName, this.axesController, axisName),
       );
     }
 
