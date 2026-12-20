@@ -69,6 +69,10 @@ export function start(editorController, pluginPath, fontraInternals) {
     utils.throttleCalls(() => update(editorController), 20),
   );
 
+  setupColors(
+    editorController.fontController.axes.axes.map((axis) => axis.name),
+  );
+
   const panel = new InterpolationTracksPanel(
     editorController,
     `${pluginPath}/icon.svg`,
@@ -78,6 +82,9 @@ export function start(editorController, pluginPath, fontraInternals) {
   editorController.fontController.addChangeListener(
     { axes: null },
     (change, isExternalChange) => {
+      setupColors(
+        editorController.fontController.axes.axes.map((axis) => axis.name),
+      );
       update(editorController);
       panel.setupContent();
     },
@@ -95,6 +102,18 @@ const defaultColors = [
   "#00A2FF",
   "#FF0048",
 ];
+
+let axisColors;
+
+function setupColors(axisNames) {
+  axisColors = {};
+
+  axisNames.forEach((axisName, index) => {
+    axisColors[axisName] =
+      settings.axisColors[axisName] ||
+      defaultColors[index % defaultColors.length];
+  });
+}
 
 class InterpolationTracksPanel extends HTMLElement {
   identifier = "justvanrossum-interpolation-tracks";
@@ -133,7 +152,15 @@ class InterpolationTracksPanel extends HTMLElement {
     }
 
     .axes-container {
+      display: grid;
+      grid-template-columns: auto min-content;
       overflow: auto;
+    }
+
+    .color-picker {
+      background-color: red;
+      width: 1.25em;
+      height: 1.25em;
     }
   `;
 
@@ -215,7 +242,11 @@ class InterpolationTracksPanel extends HTMLElement {
       max: 255,
       oninput: (event) => {
         settings.lineOpacity = event.target.valueAsNumber;
-        updateColors(this.fontController.axes.axes.map((axis) => axis.name));
+        const axisNames = this.fontController.axes.axes.map(
+          (axis) => axis.name,
+        );
+        setupColors(axisNames);
+        updateColors(axisNames);
       },
     });
 
@@ -237,6 +268,12 @@ class InterpolationTracksPanel extends HTMLElement {
     for (const axisName of axisNames) {
       axesContainer.appendChild(
         uiUtils.labeledCheckbox(axisName, this.axesController, axisName),
+      );
+      axesContainer.appendChild(
+        html.div({
+          class: "color-picker",
+          style: `background-color: ${axisColors[axisName]};`,
+        }),
       );
     }
 
@@ -339,8 +376,9 @@ async function update(editorController) {
 }
 
 function updateColors(axisNames) {
-  const opacityHex = settings.lineOpacity.toString(16).padStart(2, 0);
   interpolationPaths = [];
+
+  const opacityHex = settings.lineOpacity.toString(16).padStart(2, 0);
 
   axisNames.forEach((axisName, index) => {
     const paths = interpolationPathsByAxisName[axisName];
@@ -348,14 +386,10 @@ function updateColors(axisNames) {
       return;
     }
 
-    const color =
-      (settings.axisColors[axisName] ||
-        defaultColors[index % defaultColors.length]) + opacityHex;
-
     interpolationPaths.push(
       ...interpolationPathsByAxisName[axisName].map((path) => ({
         path,
-        color,
+        color: axisColors[axisName] + opacityHex,
       })),
     );
   });
