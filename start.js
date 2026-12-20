@@ -6,7 +6,6 @@ let ObservableController;
 let uiUtils;
 
 const defaultSettings = {
-  selectedAxisNames: [],
   lineOpacity: 128,
   axisColors: {},
   showHiddenAxes: false,
@@ -14,6 +13,7 @@ const defaultSettings = {
 
 let settingsController;
 let settings;
+let selectedAxisNames = [];
 
 export function start(editorController, pluginPath, fontraInternals) {
   const glyphSelector =
@@ -184,13 +184,6 @@ class InterpolationTracksPanel extends HTMLElement {
     settingsController.addKeyListener("showHiddenAxes", (event) =>
       this.setupContent(),
     );
-
-    settingsController.addKeyListener("selectedAxisNames", (event) => {
-      for (const axisName of Object.keys(this.axesController.model)) {
-        this.axesController.model[axisName] =
-          settings.selectedAxisNames.includes(axisName);
-      }
-    });
   }
 
   setupContent() {
@@ -207,19 +200,19 @@ class InterpolationTracksPanel extends HTMLElement {
       Object.fromEntries(
         axisNames.map((axisName) => [
           axisName,
-          settings.selectedAxisNames.includes(axisName),
+          selectedAxisNames.includes(axisName),
         ]),
       ),
     );
 
     this.axesController.addListener((event) => {
-      settings.selectedAxisNames = Object.entries(this.axesController.model)
+      selectedAxisNames = Object.entries(this.axesController.model)
         .filter(([key, value]) => value)
         .map(([key, value]) => key);
 
       update(this.editorController);
 
-      if (settings.selectedAxisNames.length) {
+      if (selectedAxisNames.length) {
         this.editorController.visualizationLayersSettings.model[
           VIS_LAYER_ID
         ] = true;
@@ -339,7 +332,7 @@ async function update(editorController) {
 
   const fallbackAxisValues = Object.fromEntries(
     editorController.fontController.axes.axes
-      .filter((axis) => settings.selectedAxisNames.includes(axis.name))
+      .filter((axis) => selectedAxisNames.includes(axis.name))
       .map((axis) => [
         axis.name,
         axis.maxValue === axis.defaultValue
@@ -375,7 +368,7 @@ async function update(editorController) {
 
   interpolationPathsByAxisName = {};
 
-  settings.selectedAxisNames.forEach((axisName, index) => {
+  selectedAxisNames.forEach((axisName, index) => {
     interpolationPathsByAxisName[axisName] = buildInterpolationPaths(
       axisName,
       location,
