@@ -325,6 +325,10 @@ async function update(editorController) {
 
   const varGlyph = positionedGlyph.varGlyph;
 
+  if (!varGlyph) {
+    return;
+  }
+
   const splitLoc = varGlyph.model.splitDiscreteLocation(
     editorController.sceneSettings.fontLocationSource,
   );
