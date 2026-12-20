@@ -90,6 +90,15 @@ export function start(editorController, pluginPath, fontraInternals) {
     },
     false,
   );
+
+  editorController.visualizationLayersSettings.addKeyListener(
+    VIS_LAYER_ID,
+    (event) => {
+      if (event.newValue) {
+        update(editorController);
+      }
+    },
+  );
 }
 
 const defaultColors = [
@@ -292,6 +301,10 @@ let interpolationPaths = [];
 let interpolationPathsByAxisName = {};
 
 async function update(editorController) {
+  if (!editorController.visualizationLayersSettings.model[VIS_LAYER_ID]) {
+    return;
+  }
+
   interpolationPaths = [];
 
   if (!editorController.sceneModel.selectedGlyph?.isEditing) {
