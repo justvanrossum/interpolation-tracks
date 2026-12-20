@@ -181,9 +181,21 @@ class InterpolationTracksPanel extends HTMLElement {
     this.attachShadow({ mode: "open" });
     this.setupContent();
 
-    settingsController.addKeyListener("showHiddenAxes", (event) =>
-      this.setupContent(),
-    );
+    settingsController.addKeyListener("showHiddenAxes", (event) => {
+      if (!event.newValue) {
+        // Remove hidden axes from the selected axis list
+        const hiddenAxisNames = new Set(
+          this.fontController.axes.axes
+            .filter((axis) => axis.hidden)
+            .map((axis) => axis.name),
+        );
+        selectedAxisNames = selectedAxisNames.filter(
+          (axisName) => !hiddenAxisNames.has(axisName),
+        );
+        update(this.editorController);
+      }
+      this.setupContent();
+    });
   }
 
   setupContent() {
