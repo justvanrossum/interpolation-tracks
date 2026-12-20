@@ -13,7 +13,6 @@ const defaultSettings = {
 
 let settingsController;
 let settings;
-let selectedAxisNames = [];
 
 export function start(editorController, pluginPath, fontraInternals) {
   const glyphSelector =
@@ -59,6 +58,12 @@ export function start(editorController, pluginPath, fontraInternals) {
   };
 
   editorController.registerVisualizationLayerDefinition(visLayer);
+  if (editorController.sceneController.addCustomPersistentSettingsKey) {
+    editorController.sceneController.addCustomPersistentSettingsKey(
+      "interpolationTracksAxes",
+      [],
+    );
+  }
 
   editorController.sceneController.addCurrentGlyphChangeListener((event) => {
     update(editorController);
@@ -89,6 +94,15 @@ export function start(editorController, pluginPath, fontraInternals) {
       panel.setupContent();
     },
     false,
+  );
+
+  editorController.sceneSettingsController.addKeyListener(
+    "interpolationTracksAxes",
+    (event) => {
+      if (!event.senderInfo?.sentByCheckbox) {
+        panel.setupContent();
+      }
+    },
   );
 
   editorController.visualizationLayersSettings.addKeyListener(
@@ -189,9 +203,10 @@ class InterpolationTracksPanel extends HTMLElement {
             .filter((axis) => axis.hidden)
             .map((axis) => axis.name),
         );
-        selectedAxisNames = selectedAxisNames.filter(
-          (axisName) => !hiddenAxisNames.has(axisName),
-        );
+        this.editorController.sceneSettings.interpolationTracksAxes =
+          axisNamesFromSettings(this.editorController.sceneSettings).filter(
+            (axisName) => !hiddenAxisNames.has(axisName),
+          );
         update(this.editorController);
       }
       this.setupContent();
@@ -212,19 +227,25 @@ class InterpolationTracksPanel extends HTMLElement {
       Object.fromEntries(
         axisNames.map((axisName) => [
           axisName,
-          selectedAxisNames.includes(axisName),
+          axisNamesFromSettings(this.editorController.sceneSettings).includes(
+            axisName,
+          ),
         ]),
       ),
     );
 
     this.axesController.addListener((event) => {
-      selectedAxisNames = Object.entries(this.axesController.model)
-        .filter(([key, value]) => value)
-        .map(([key, value]) => key);
+      this.editorController.sceneSettingsController.setItem(
+        "interpolationTracksAxes",
+        Object.entries(this.axesController.model)
+          .filter(([key, value]) => value)
+          .map(([key, value]) => key),
+        { sentByCheckbox: true },
+      );
 
       update(this.editorController);
 
-      if (selectedAxisNames.length) {
+      if (axisNamesFromSettings(this.editorController.sceneSettings).length) {
         this.editorController.visualizationLayersSettings.model[
           VIS_LAYER_ID
         ] = true;
@@ -348,7 +369,11 @@ async function update(editorController) {
 
   const fallbackAxisValues = Object.fromEntries(
     editorController.fontController.axes.axes
-      .filter((axis) => selectedAxisNames.includes(axis.name))
+      .filter((axis) =>
+        axisNamesFromSettings(editorController.sceneSettings).includes(
+          axis.name,
+        ),
+      )
       .map((axis) => [
         axis.name,
         axis.maxValue === axis.defaultValue
@@ -384,16 +409,18 @@ async function update(editorController) {
 
   interpolationPathsByAxisName = {};
 
-  selectedAxisNames.forEach((axisName, index) => {
-    interpolationPathsByAxisName[axisName] = buildInterpolationPaths(
-      axisName,
-      location,
-      model,
-      selectedPointDeltas,
-      editorController,
-      fallbackAxisValues[axisName],
-    );
-  });
+  axisNamesFromSettings(editorController.sceneSettings).forEach(
+    (axisName, index) => {
+      interpolationPathsByAxisName[axisName] = buildInterpolationPaths(
+        axisName,
+        location,
+        model,
+        selectedPointDeltas,
+        editorController,
+        fallbackAxisValues[axisName],
+      );
+    },
+  );
 
   updateColors(
     editorController.fontController.axes.axes.map((axis) => axis.name),
@@ -841,4 +868,8 @@ function remap(value, start1, stop1, start2, stop2) {
   // Re-maps a number from one range to another.
   const t = (value - start1) / (stop1 - start1);
   return start2 + (stop2 - start2) * t;
+}
+
+function axisNamesFromSettings(settings) {
+  return settings.interpolationTracksAxes ?? [];
 }
