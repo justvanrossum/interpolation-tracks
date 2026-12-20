@@ -210,8 +210,11 @@ class InterpolationTracksPanel extends HTMLElement {
 
       update(this.editorController);
 
-      this.editorController.visualizationLayersSettings.model[VIS_LAYER_ID] =
-        !!settings.selectedAxisNames.length;
+      if (settings.selectedAxisNames.length) {
+        this.editorController.visualizationLayersSettings.model[
+          VIS_LAYER_ID
+        ] = true;
+      }
     });
 
     const container = html.div({ class: "panel-container" }, []);
