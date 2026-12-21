@@ -58,6 +58,7 @@ export function start(editorController, pluginPath, fontraInternals) {
   };
 
   editorController.registerVisualizationLayerDefinition(visLayer);
+
   if (editorController.sceneController.addCustomPersistentSettingsKey) {
     editorController.sceneController.addCustomPersistentSettingsKey(
       "interpolationTracksAxes",
