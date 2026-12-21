@@ -8,4 +8,4 @@ In lieu of the upcoming Fontra plugin registry, you can install this plugin by a
 
 The plugin installs a right-hand-side sidebar panel.
 
-https://github.com/user-attachments/assets/6487b893-3704-48c4-8506-bd618ff01900
+https://github.com/user-attachments/assets/3cf76506-d036-4883-b6f9-dc5f6c4953c1
