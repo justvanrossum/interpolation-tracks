@@ -337,14 +337,8 @@ async function update(editorController) {
     return;
   }
 
-  const positionedGlyph =
-    editorController.sceneModel.getSelectedPositionedGlyph();
-
-  if (!positionedGlyph) {
-    return;
-  }
-
-  const varGlyph = positionedGlyph.varGlyph;
+  const varGlyph =
+    await editorController.sceneModel.getSelectedVariableGlyphController();
 
   if (!varGlyph) {
     return;
